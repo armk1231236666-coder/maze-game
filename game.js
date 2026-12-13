@@ -173,7 +173,7 @@ function pick(id,key,items){const el=$(id);el.innerHTML=items.map(([l,s],i)=>`<i
  const m=()=>[...el.children].forEach((c,i)=>c.classList.toggle('on',i==prof[key]));el.onclick=e=>{if(e.target.dataset.i){prof[key]=+e.target.dataset.i;m()}};m()}
 pick('#cl','col',COL.map(c=>['',`background:${c}`]));pick('#wr','w',WP.map(w=>[w.n,'']));$('#nm').value=prof.name;
 const save=()=>{prof.name=$('#nm').value.trim().slice(0,12);localStorage.nm=prof.name;localStorage.col=prof.col;localStorage.w=prof.w;
- try{document.documentElement.requestFullscreen?.().then(()=>screen.orientation.lock('landscape').catch(()=>{})).catch(()=>{})}catch(e){}};
+};
 $('#bh').onclick=()=>{save();mode='host';me=0;P={0:{id:0,name:prof.name||'المضيف',col:prof.col,w:prof.w,score:0}};show('lobby');lob()};
 $('#ba').onclick=async()=>{try{await getCam()}catch(e){return alert('لازم تسمح بالكاميرا علشان نمسح كود اللاعب')}ask('امسح الكود الظاهر عند اللاعب',onOffer)};
 $('#bs').onclick=()=>{if(Object.keys(P).length<2&&!confirm('مفيش لاعبين تانيين. تبدأ تجربة لوحدك؟'))return;startR()};
