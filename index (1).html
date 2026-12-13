@@ -20,8 +20,8 @@ input{text-align:center;width:220px}
 #wr i{background:#1b2547}
 .pr{display:flex;align-items:center;gap:10px;background:#111936;border-radius:12px;padding:10px 16px;min-width:230px}
 .pr b{width:16px;height:16px;border-radius:50%}.pr span{margin-inline-start:auto;font-weight:700;color:#ffb347}
-#qc{background:#fff;border-radius:12px;max-width:92vw}
-#vid{width:86vw;max-width:360px;height:86vw;max-height:360px;object-fit:cover;border-radius:18px;background:#000;border:3px solid #ffb347}
+#qc{background:#fff;border-radius:12px;width:72vmin;height:72vmin;image-rendering:pixelated}
+#vid{width:70vmin;height:70vmin;object-fit:cover;border-radius:18px;background:#000;border:3px solid #ffb347}
 #cv{position:fixed;top:0;left:0;right:0;bottom:0;width:100%;height:100%;display:block}
 #game{padding:0;display:none}#game.on{display:block}
 .stick{position:fixed;bottom:22px;bottom:max(22px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:#ffffff14;border:2px solid #ffffff30;touch-action:none}
@@ -34,11 +34,11 @@ input{text-align:center;width:220px}
 #dead{position:fixed;top:44px;width:100%;text-align:center;display:none;color:#ff8a6a;font-weight:700;pointer-events:none}
 #end{position:fixed;top:0;left:0;right:0;bottom:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:10px;background:#070b17b0}
 #et{font-size:2rem;font-weight:800;color:#ffd24d}
-.s>*{margin-top:3px;margin-bottom:3px}.row>*{margin:3px}</style>
+.col{display:flex;flex-direction:column;align-items:center}@media (orientation:landscape){#qr.on,#scan.on{flex-direction:row}}.s>*{margin-top:3px;margin-bottom:3px}.row>*{margin:3px}</style>
 <script>window.onerror=function(m,u,l){var e=document.getElementById('er');if(e){e.style.display='block';e.textContent='خطأ: '+m+' ('+l+')'}};setTimeout(function(){if(!window.__ok){var e=document.getElementById('er');if(e){e.style.display='block';e.textContent='المتصفح قديم ومش بيشغّل اللعبة. حدّث Chrome أو Android System WebView.'}}},3000)</script></head><body><div id="er" style="display:none;position:fixed;top:0;left:0;right:0;z-index:99;background:#b00020;color:#fff;padding:8px;font-size:.85rem;text-align:center"></div>
 <div class="s on" id="home">
  <svg width="86" height="86" viewBox="0 0 100 100"><circle cx="50" cy="50" r="46" fill="#0d1530"/><circle cx="50" cy="50" r="30" fill="#ff7a3d" opacity=".25"/><circle cx="50" cy="50" r="14" fill="#ffb347"/><path d="M12 28h30v14M88 72H58V58M30 88V66h14M70 12v22h14" stroke="#3c4b80" stroke-width="6" fill="none" stroke-linecap="round"/></svg>
- <h1>ظلال المتاهة</h1><p>اضرب، اختبئ، وابقَ آخر لاعب حي. كل لاعب يشوف الجزء اللي حواليه بس.</p>
+ <h1>ظلال المتاهة</h1><p>المتاهة كلها قدامك. اضرب وتفادى وابقَ آخر لاعب حي.</p>
  <input id="nm" maxlength="12" placeholder="اسمك">
  <div class="row" id="cl"></div><div class="row" id="wr"></div>
  <button id="bh">إنشاء غرفة (مضيف)</button><button class="g" id="bj">انضمام لغرفة</button>
@@ -52,12 +52,12 @@ input{text-align:center;width:220px}
   <select id="rs"><option value="1">جولة واحدة<option value="3" selected>3 جولات<option value="5">5 جولات</select></div>
   <button id="bs">ابدأ اللعب</button></div>
  <p id="wt">بانتظار المضيف يبدأ الجولة…</p></div>
-<div class="s" id="qr"><canvas id="qc"></canvas><p id="qcap"></p><div class="row" id="qbt"></div></div>
-<div class="s" id="scan"><video id="vid" playsinline muted></video><p id="sc"></p><button class="g" id="sx">إلغاء</button></div>
+<div class="s" id="qr"><canvas id="qc"></canvas><div class="col"><p id="qcap"></p><div class="row" id="qbt"></div></div></div>
+<div class="s" id="scan"><video id="vid" playsinline muted></video><div class="col"><p id="sc"></p><button class="g" id="sx">إلغاء</button></div></div>
 <div class="s" id="game"><canvas id="cv"></canvas>
  <div id="hud"><div id="hb"><div id="hp"></div></div><span id="hi"></span></div><div id="dead">خرجت من الجولة، تابع زمايلك</div>
  <div class="stick" id="sl"><i></i></div><div class="stick" id="sr"><i></i></div>
- <div id="wb"><button></button><button></button><button></button></div>
+ <div id="wb"><button>بندقية</button></div>
  <div id="end"><div id="et"></div><div id="es" class="row" style="flex-direction:column"></div><button id="en"></button></div></div>
 <script src="qr.js"></script><script src="jsqr.js"></script><script src="game.js"></script>
 </body></html>

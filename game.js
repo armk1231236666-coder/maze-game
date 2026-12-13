@@ -129,7 +129,7 @@ function qr(t, cap, btns) {
   const q = qrcode(0, "L");
   q.addData(t);
   q.make();
-  const n = q.getModuleCount(), c = $("#qc"), s = Math.max(2, Math.floor(Math.min(innerWidth - 40, innerHeight * 0.62) / (n + 8)));
+  const n = q.getModuleCount(), c = $("#qc"), s = 5;
   c.width = c.height = (n + 8) * s;
   const x = c.getContext("2d");
   x.fillStyle = "#fff";
@@ -146,6 +146,14 @@ function qr(t, cap, btns) {
   });
   show("qr");
 }
+const slim = (s) => {
+  const f = s.split("\r\n").filter((l) => {
+    if (l.indexOf("a=candidate") != 0) return l.indexOf("a=extmap-allow-mixed") != 0;
+    const p = l.split(" ");
+    return p[2].toLowerCase() == "udp" && p[4].indexOf(":") < 0;
+  }).join("\r\n");
+  return f.indexOf("a=candidate") >= 0 ? f : s;
+};
 const ice = (c) => new Promise((r) => {
   if (c.iceGatheringState == "complete") return r();
   c.onicegatheringstatechange = () => c.iceGatheringState == "complete" && r();
@@ -195,7 +203,7 @@ async function onOffer(t) {
   await c.setRemoteDescription({ type: "offer", sdp });
   await c.setLocalDescription(await c.createAnswer());
   await ice(c);
-  qr(await pack(c.localDescription.sdp), "\u062E\u0644\u0651\u064A \u0627\u0644\u0644\u0627\u0639\u0628 \u064A\u0645\u0633\u062D \u0627\u0644\u0643\u0648\u062F \u062F\u0647", [["\u062A\u0645", () => show("lobby")]]);
+  qr(await pack(slim(c.localDescription.sdp)), "\u062E\u0644\u0651\u064A \u0627\u0644\u0644\u0627\u0639\u0628 \u064A\u0645\u0633\u062D \u0627\u0644\u0643\u0648\u062F \u062F\u0647", [["\u062A\u0645", () => show("lobby")]]);
 }
 function hmsg(id, m) {
   if (m.t == "hi") {
@@ -296,7 +304,7 @@ function begin(S) {
   P = {};
   IN.w = prof.w;
   S.p.forEach((q) => {
-    P[q.id] = { id: q.id, name: q.name, col: q.col, score: q.score || 0, w: q.id == me ? prof.w : 0, hp: 100, alive: 1, x: 0, y: 0, dx: 0, dy: 0, a: 0, ammo: [100, 100, 100] };
+    P[q.id] = { id: q.id, name: q.name, col: q.col, score: q.score || 0, w: q.id == me ? prof.w : 0, hp: 100, alive: 1, x: 0, y: 0, dx: 0, dy: 0, a: 0 };
   });
   if (mode == "host") {
     const cells = [], used = [];
@@ -348,10 +356,9 @@ function step(dt) {
     p.a = i.a;
     p.w = i.w | 0;
     p.cd -= dt;
-    if (i.f && p.cd <= 0 && WP[p.w] && p.ammo[p.w] > 0) {
+    if (i.f && p.cd <= 0 && WP[p.w]) {
       const wp = WP[p.w], a = p.a + (p.w == 0 ? (Math.random() - 0.5) * 0.08 : 0);
       p.cd = wp.cd;
-      p.ammo[p.w]--;
       BL.push({ x: p.x + Math.cos(a) * 20, y: p.y + Math.sin(a) * 20, vx: Math.cos(a) * wp.sp, vy: Math.sin(a) * wp.sp, w: p.w, o: p.id, l: wp.rg / wp.sp });
       E(["f", p.id, p.w]);
     }
@@ -390,7 +397,7 @@ function step(dt) {
   }
 }
 function sendSnap() {
-  bc({ t: "s", p: Object.values(P).map((p) => [p.id, p.x | 0, p.y | 0, +p.a.toFixed(2), +p.hp.toFixed(1), p.alive ? 1 : 0, p.w, ...p.ammo]), b: BL.map((b) => [b.x | 0, b.y | 0, b.vx | 0, b.vy | 0, b.w]), z: zr | 0, e: ev });
+  bc({ t: "s", p: Object.values(P).map((p) => [p.id, p.x | 0, p.y | 0, +p.a.toFixed(2), +p.hp.toFixed(1), p.alive ? 1 : 0, p.w]), b: BL.map((b) => [b.x | 0, b.y | 0, b.vx | 0, b.vy | 0, b.w]), z: zr | 0, e: ev });
   ev = [];
 }
 function snap(m) {
@@ -408,7 +415,6 @@ function snap(m) {
     p.hp = a[4];
     p.alive = a[5];
     p.w = a[6];
-    p.ammo = a.slice(7);
   });
   BL = m.b.map((a) => ({ x: a[0], y: a[1], vx: a[2], vy: a[3], w: a[4] }));
   zr = m.z;
@@ -492,15 +498,17 @@ function gun(w) {
     ctx.stroke();
   }
 }
-function person(p, a) {
+function person(p, a, k) {
   ctx.save();
   ctx.translate(p.dx, p.dy);
+  ctx.scale(k, k);
   ctx.fillStyle = "#0006";
   ctx.beginPath();
   ctx.ellipse(2, 4, 14, 12, 0, 0, 7);
   ctx.fill();
+  ctx.save();
   ctx.rotate(a);
-  gun(p.w);
+  gun(p.id == me ? IN.w : p.w);
   ctx.fillStyle = COL[p.col];
   ctx.strokeStyle = "#0008";
   ctx.lineWidth = 2;
@@ -514,31 +522,22 @@ function person(p, a) {
   ctx.fill();
   ctx.restore();
   ctx.fillStyle = "#0009";
-  ctx.fillRect(p.dx - 16, p.dy - 26, 32, 5);
+  ctx.fillRect(-16, -26, 32, 5);
   ctx.fillStyle = p.hp > 40 ? "#5f5" : "#f55";
-  ctx.fillRect(p.dx - 16, p.dy - 26, 32 * Math.max(0, p.hp) / 100, 5);
+  ctx.fillRect(-16, -26, 32 * Math.max(0, p.hp) / 100, 5);
   ctx.fillStyle = "#fff";
   ctx.font = "11px sans-serif";
   ctx.textAlign = "center";
-  ctx.fillText(p.name, p.dx, p.dy - 31);
-}
-function vis(a, b) {
-  const d = Math.hypot(b.dx - a.dx, b.dy - a.dy);
-  if (d > VR) return false;
-  for (let s = 8; s < d; s += 8) if (W(a.dx + (b.dx - a.dx) * s / d, a.dy + (b.dy - a.dy) * s / d)) return false;
-  return true;
+  ctx.fillText(p.name, 0, -31);
+  ctx.restore();
 }
 function draw(now) {
-  const w = cv.width, h = cv.height, S = Math.min(w, h) / (VR * 2.6), N = M.N, all = Object.values(P);
-  const v = P[me] && P[me].alive ? P[me] : all.find((p) => p.alive) || P[me];
-  if (!v) return;
-  const cx = v.dx, cy = v.dy;
+  const w = cv.width, h = cv.height, N = M.N, all = Object.values(P), top = 46 * w / innerWidth, side = N * T, S = Math.min(w, h - top) / side * 0.97, ox = (w - side * S) / 2, oy = top + (h - top - side * S) / 2, pk = Math.max(1, 9 / (13 * S));
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = "#070b17";
   ctx.fillRect(0, 0, w, h);
-  ctx.setTransform(S, 0, 0, S, w / 2 - cx * S, h / 2 - cy * S);
-  const hw = w / 2 / S + T, hh = h / 2 / S + T;
-  for (let j = Math.max(0, (cy - hh) / T | 0); j <= Math.min(N - 1, (cy + hh) / T | 0); j++) for (let i = Math.max(0, (cx - hw) / T | 0); i <= Math.min(N - 1, (cx + hw) / T | 0); i++) {
+  ctx.setTransform(S, 0, 0, S, ox, oy);
+  for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) {
     if (M.t[j * N + i]) {
       ctx.fillStyle = "#2c3866";
       ctx.fillRect(i * T, j * T, T + 0.5, T + 0.5);
@@ -552,40 +551,17 @@ function draw(now) {
   ctx.strokeStyle = "#ff3b3b";
   ctx.lineWidth = 6;
   ctx.beginPath();
-  ctx.arc(N * T / 2, N * T / 2, zr, 0, 7);
+  ctx.arc(side / 2, side / 2, zr, 0, 7);
   ctx.stroke();
   const ex = mode == "host" ? 0 : (now - snapAt) / 1e3;
   for (const b of BL) {
     ctx.fillStyle = b.w == 2 ? "#9bd" : "#ffd166";
     ctx.beginPath();
-    ctx.arc(b.x + b.vx * ex, b.y + b.vy * ex, b.w == 2 ? 5 : 3.5, 0, 7);
+    ctx.arc(b.x + b.vx * ex, b.y + b.vy * ex, (b.w == 2 ? 5 : 3.5) * Math.max(1, pk * 0.8), 0, 7);
     ctx.fill();
   }
-  for (const p of all) if (p.alive && (p == v || vis(v, p))) person(p, p.id == me ? IN.a : p.a);
+  for (const p of all) if (p.alive) person(p, p.id == me ? IN.a : p.a, pk);
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  const g = ctx.createRadialGradient(w / 2, h / 2, 0, w / 2, h / 2, VR * S);
-  g.addColorStop(0, "rgba(5,8,18,0)");
-  g.addColorStop(0.55, "rgba(5,8,18,.05)");
-  g.addColorStop(1, "rgba(5,8,18,.5)");
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, w, h);
-  for (const p of all) {
-    if (p == v || !p.alive || vis(v, p)) continue;
-    const dx = p.dx - cx, dy = p.dy - cy, d = Math.hypot(dx, dy);
-    if (d > 520) continue;
-    const a = Math.atan2(dy, dx), r = VR * S * 0.82, k = S * 9;
-    ctx.save();
-    ctx.translate(w / 2 + Math.cos(a) * r, h / 2 + Math.sin(a) * r);
-    ctx.rotate(a);
-    ctx.fillStyle = "rgba(255,".concat(80 + d / 4 | 0, ",60,").concat(1 - d / 700, ")");
-    ctx.beginPath();
-    ctx.moveTo(k * 1.4, 0);
-    ctx.lineTo(-k, -k);
-    ctx.lineTo(-k * 0.4, 0);
-    ctx.lineTo(-k, k);
-    ctx.fill();
-    ctx.restore();
-  }
   for (const c of fx) {
     c.x += c.vx;
     c.y += c.vy;
@@ -604,13 +580,10 @@ function hud(now) {
   if (now - (hud.l || 0) < 100) return;
   hud.l = now;
   const p = P[me];
-  if (!p || !p.ammo) return;
+  if (!p) return;
   $("#hp").style.width = Math.max(0, p.hp) + "%";
-  $("#hi").textContent = "\u062C\u0648\u0644\u0629 ".concat(R.r, "/").concat(R.rs, " \xB7 \u0623\u062D\u064A\u0627\u0621 ").concat(Object.values(P).filter((q) => q.alive).length);
-  $$("#wb button").forEach((b, i) => {
-    b.textContent = "".concat(WP[i].n, " ").concat(p.ammo[i]);
-    b.classList.toggle("on", i == IN.w);
-  });
+  $("#hi").textContent = "\u062C\u0648\u0644\u0629 " + R.r + "/" + R.rs + " \xB7 \u0623\u062D\u064A\u0627\u0621 " + Object.values(P).filter((q) => q.alive).length;
+  $("#wb button").textContent = WP[IN.w].n + " \u27F3";
   $("#dead").style.display = p.alive ? "none" : "block";
 }
 function loop(now) {
@@ -679,7 +652,9 @@ stick($("#sr"), (x, y, on) => {
     IN.f = Math.hypot(x, y) > 0.45 ? 1 : 0;
   } else IN.f = 0;
 });
-$$("#wb button").forEach((b, i) => b.onpointerdown = () => IN.w = i);
+$("#wb button").onpointerdown = () => {
+  IN.w = (IN.w + 1) % 3;
+};
 const K = {}, kb = () => {
   IN.mx = (K.d || K.ArrowRight ? 1 : 0) - (K.a || K.ArrowLeft ? 1 : 0);
   IN.my = (K.s || K.ArrowDown ? 1 : 0) - (K.w || K.ArrowUp ? 1 : 0);
@@ -775,7 +750,7 @@ $("#bj").onclick = async () => {
     };
     await pc.setLocalDescription(await pc.createOffer());
     await ice(pc);
-    qr(await pack(pc.localDescription.sdp), '\u0627\u0644\u0645\u0636\u064A\u0641 \u064A\u0636\u063A\u0637 "\u0625\u0636\u0627\u0641\u0629 \u0644\u0627\u0639\u0628" \u0648\u064A\u0645\u0633\u062D \u0627\u0644\u0643\u0648\u062F \u062F\u0647', [["\u0627\u0644\u062A\u0627\u0644\u064A: \u0645\u0633\u062D \u0631\u062F \u0627\u0644\u0645\u0636\u064A\u0641", () => ask("\u0627\u0645\u0633\u062D \u0627\u0644\u0643\u0648\u062F \u0627\u0644\u0638\u0627\u0647\u0631 \u0639\u0646\u062F \u0627\u0644\u0645\u0636\u064A\u0641", async (t) => {
+    qr(await pack(slim(pc.localDescription.sdp)), '\u0627\u0644\u0645\u0636\u064A\u0641 \u064A\u0636\u063A\u0637 "\u0625\u0636\u0627\u0641\u0629 \u0644\u0627\u0639\u0628" \u0648\u064A\u0645\u0633\u062D \u0627\u0644\u0643\u0648\u062F \u062F\u0647', [["\u0627\u0644\u062A\u0627\u0644\u064A: \u0645\u0633\u062D \u0631\u062F \u0627\u0644\u0645\u0636\u064A\u0641", () => ask("\u0627\u0645\u0633\u062D \u0627\u0644\u0643\u0648\u062F \u0627\u0644\u0638\u0627\u0647\u0631 \u0639\u0646\u062F \u0627\u0644\u0645\u0636\u064A\u0641", async (t) => {
       await pc.setRemoteDescription({ type: "answer", sdp: await unpack(t) });
     })]]);
   } catch (e) {
