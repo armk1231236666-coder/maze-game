@@ -17,8 +17,7 @@ const win=()=>[523,659,784,1047].forEach((f,i)=>setTimeout(()=>snd(f,.25,'triang
 /* ---------- ضغط وفك الكود ---------- */
 const b64=u=>btoa(String.fromCharCode(...u)).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'');
 const unb64=s=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
-async function pack(t){const u=new TextEncoder().encode(t);if(!window.CompressionStream)return'r'+b64(u);
- return'z'+b64(new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()))}
+async function pack(t){const u=new TextEncoder().encode(t);try{return'z'+b64(new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate-raw'))).arrayBuffer()))}catch(e){return'r'+b64(u)}}
 async function unpack(t){const u=unb64(t.slice(1));if(t[0]=='r')return new TextDecoder().decode(u);
  return new TextDecoder().decode(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer())}
 
@@ -179,12 +178,13 @@ $('#bh').onclick=()=>{save();mode='host';me=0;P={0:{id:0,name:prof.name||'الم
 $('#ba').onclick=async()=>{try{await getCam()}catch(e){return alert('لازم تسمح بالكاميرا علشان نمسح كود اللاعب')}ask('امسح الكود الظاهر عند اللاعب',onOffer)};
 $('#bs').onclick=()=>{if(Object.keys(P).length<2&&!confirm('مفيش لاعبين تانيين. تبدأ تجربة لوحدك؟'))return;startR()};
 $('#sx').onclick=()=>{stopScan&&stopScan();if(mode=='client')location.reload();else show('lobby')};
-$('#bj').onclick=async()=>{save();try{await getCam()}catch(e){return alert('لازم تسمح بالكاميرا علشان نقدر نوصل بالمضيف')}
- mode='client';pc=new RTCPeerConnection({iceServers:[]});bad(pc);dc=pc.createDataChannel('g');
+$('#bj').onclick=async()=>{save();show('scan');$('#sc').textContent='جاري تجهيز الكود… (ممكن ياخد ثواني)';
+ try{await getCam()}catch(e){alert('الكاميرا مش متاحة ('+(e.name||e)+'). اسمح للمتصفح بالكاميرا من إعدادات الموقع، وإلا مش هتقدر تمسح كود المضيف.')}
+ try{mode='client';pc=new RTCPeerConnection({iceServers:[]});bad(pc);dc=pc.createDataChannel('g');
  dc.onopen=()=>{tx(dc,{t:'hi',name:prof.name||'لاعب',col:prof.col,w:prof.w});P={};show('lobby');lob()};
  dc.onmessage=m=>cmsg(JSON.parse(m.data));dc.onclose=()=>{alert('انقطع الاتصال بالمضيف');location.reload()};
  await pc.setLocalDescription(await pc.createOffer());await ice(pc);
- qr(await pack(pc.localDescription.sdp),'المضيف يضغط "إضافة لاعب" ويمسح الكود ده',[['التالي: مسح رد المضيف',()=>ask('امسح الكود الظاهر عند المضيف',async t=>{await pc.setRemoteDescription({type:'answer',sdp:await unpack(t)})})]])};
+ qr(await pack(pc.localDescription.sdp),'المضيف يضغط "إضافة لاعب" ويمسح الكود ده',[['التالي: مسح رد المضيف',()=>ask('امسح الكود الظاهر عند المضيف',async t=>{await pc.setRemoteDescription({type:'answer',sdp:await unpack(t)})})]])}catch(e){alert('حصل خطأ: '+(e.message||e)+'\nجرّب متصفح Chrome عادي مش متصفح داخل تطبيق.');location.reload()}};
 let dip;addEventListener('beforeinstallprompt',e=>{e.preventDefault();dip=e;$('#bi').style.display=''});
 $('#bi').onclick=async()=>{dip.prompt();await dip.userChoice;$('#bi').style.display='none'};
 if(/iphone|ipad/i.test(navigator.userAgent)&&!navigator.standalone)$('#ih').style.display='';
